@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>قیمت لحظه‌ای دلار | USD Tracker</title>
+  <meta name="description" content="نمایش لحظه‌ای قیمت دلار به تومان با نمودار و تمام جزئیات" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Animated background -->
+  <div class="bg-gradient"></div>
+  <div class="bg-grid"></div>
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+          <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>قیمت لحظه‌ای دلار</h1>
+        <span>USD → IRT (تومان)</span>
+      </div>
+    </div>
+    <div class="status">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">در حال اتصال...</span>
+      <span class="status-meta" id="lastUpdate">—</span>
+    </div>
+  </header>
+
+  <!-- Hero price -->
+  <section class="hero">
+    <div class="hero-price">
+      <div class="price-label">قیمت فعلی (میانگین منابع)</div>
+      <div class="price-row">
+        <span class="price-value" id="priceValue">—</span>
+        <span class="price-currency">تومان</span>
+      </div>
+      <div class="price-row-sub">
+        <span class="price-equivalent" id="priceEquivalent">— تومان</span>
+      </div>
+      <div class="price-change" id="priceChange">
+        <span class="change-arrow" id="changeArrow">—</span>
+        <span id="changeValue">—</span>
+        <span class="change-pct" id="changePct">—</span>
+        <span class="change-period">(۲۴ ساعت)</span>
+      </div>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat-card">
+        <div class="stat-label">بالاترین (۲۴h)</div>
+        <div class="stat-value" id="statHigh">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">پایین‌ترین (۲۴h)</div>
+        <div class="stat-value" id="statLow">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">شروع (۲۴h)</div>
+        <div class="stat-value" id="statOpen">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">منابع فعال</div>
+        <div class="stat-value" id="statSources">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mini ticker -->
+  <section class="ticker">
+    <div class="ticker-track" id="tickerTrack"></div>
+  </section>
+
+  <!-- Charts -->
+  <section class="charts">
+    <div class="chart-card chart-main">
+      <div class="chart-header">
+        <h2>نمودار قیمت</h2>
+        <div class="range-tabs" id="rangeTabs">
+          <button data-range="60">۱ ساعت</button>
+          <button data-range="360">۶ ساعت</button>
+          <button data-range="1440" class="active">۲۴ ساعت</button>
+          <button data-range="10080">۷ روز</button>
+          <button data-range="43200">۳۰ روز</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="priceChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card chart-side">
+      <h2>محدوده قیمت (۲۴h)</h2>
+      <div class="range-bar-wrap">
+        <div class="range-bar">
+          <div class="range-fill" id="rangeFill"></div>
+          <div class="range-marker" id="rangeMarker"></div>
+        </div>
+        <div class="range-labels">
+          <span id="rangeLowLabel">—</span>
+          <span id="rangeHighLabel">—</span>
+        </div>
+      </div>
+
+      <h2 class="mt">تغییرات اخیر</h2>
+      <div class="changes-list" id="changesList"></div>
+    </div>
+  </section>
+
+  <!-- Sources -->
+  <section class="sources-card">
+    <div class="sources-header">
+      <h2>قیمت هر منبع</h2>
+      <span class="sources-meta" id="sourcesMeta">—</span>
+    </div>
+    <div class="sources-grid" id="sourcesGrid"></div>
+  </section>
+
+  <!-- Detailed info -->
+  <section class="details">
+    <div class="details-card">
+      <h2>جزئیات قیمت فعلی</h2>
+      <table class="details-table">
+        <tbody>
+          <tr>
+            <th>قیمت میانگین</th>
+            <td id="detailMean">—</td>
+          </tr>
+          <tr>
+            <th>میانه (Median)</th>
+            <td id="detailMedian">—</td>
+          </tr>
+          <tr>
+            <th>کمترین قیمت منابع</th>
+            <td id="detailMin">—</td>
+          </tr>
+          <tr>
+            <th>بیشترین قیمت منابع</th>
+            <td id="detailMax">—</td>
+          </tr>
+          <tr>
+            <th>اختلاف منابع</th>
+            <td id="detailSpread">—</td>
+          </tr>
+          <tr>
+            <th>درصد اختلاف</th>
+            <td id="detailSpreadPct">—</td>
+          </tr>
+          <tr>
+            <th>تعداد منابع</th>
+            <td id="detailCount">—</td>
+          </tr>
+          <tr>
+            <th>زمان آخرین به‌روزرسانی</th>
+            <td id="detailUpdated">—</td>
+          </tr>
+          <tr>
+            <th>تعداد نمونه‌های ذخیره‌شده</th>
+            <td id="detailHistoryCount">—</td>
+          </tr>
+          <tr>
+            <th>رنج (۲۴h)</th>
+            <td id="detailRange">—</td>
+          </tr>
+          <tr>
+            <th>تغییر مطلق (۲۴h)</th>
+            <td id="detailChangeAbs">—</td>
+          </tr>
+          <tr>
+            <th>تغییر درصدی (۲۴h)</th>
+            <td id="detailChangePct">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="details-card">
+      <h2>محاسبات خودکار</h2>
+      <table class="details-table">
+        <tbody>
+          <tr>
+            <th>۱ دلار</th>
+            <td id="calc1">—</td>
+          </tr>
+          <tr>
+            <th>۱۰ دلار</th>
+            <td id="calc10">—</td>
+          </tr>
+          <tr>
+            <th>۱۰۰ دلار</th>
+            <td id="calc100">—</td>
+          </tr>
+          <tr>
+            <th>۱٬۰۰۰ دلار</th>
+            <td id="calc1000">—</td>
+          </tr>
+          <tr>
+            <th>۱۰٬۰۰۰ دلار</th>
+            <td id="calc10000">—</td>
+          </tr>
+          <tr>
+            <th>۱۰۰٬۰۰۰ دلار</th>
+            <td id="calc100000">—</td>
+          </tr>
+          <tr>
+            <th>۱ میلیون دلار</th>
+            <td id="calc1m">—</td>
+          </tr>
+          <tr>
+            <th>معادل ریال (IRR)</th>
+            <td id="calcRial">—</td>
+          </tr>
+          <tr>
+            <th>معادل یورو (EUR)</th>
+            <td id="calcEur">—</td>
+          </tr>
+          <tr>
+            <th>معادل پوند (GBP)</th>
+            <td id="calcGbp">—</td>
+          </tr>
+          <tr>
+            <th>معادل درهم (AED)</th>
+            <td id="calcAed">—</td>
+          </tr>
+          <tr>
+            <th>معادل بیت‌کوین (BTC)</th>
+            <td id="calcBtc">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- History table -->
+  <section class="history-card">
+    <div class="history-header">
+      <h2>تاریخچه قیمت</h2>
+      <span class="history-meta" id="historyMeta">—</span>
+    </div>
+    <div class="history-table-wrap">
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>زمان</th>
+            <th>قیمت</th>
+            <th>کمترین</th>
+            <th>بیشترین</th>
+            <th>منابع</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>قیمت‌ها از منابع مختلف جمع‌آوری می‌شوند و به صورت لحظه‌ای به‌روزرسانی می‌شوند.</p>
+    <p class="footer-meta">
+      <span>نرخ‌ها صرفاً نمایشی هستند</span>
+      <span>•</span>
+      <span>API: <code>GET /api/state</code></span>
+      <span>•</span>
+      <span>Stream: <code>GET /api/stream</code></span>
+    </p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
